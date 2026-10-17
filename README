@@ -1,0 +1,141 @@
+gnome-site
+==========
+
+Render one gnome's current configuration as a static reference site. The output
+contains doctrine, policies and deterministic checks, cases with expected
+judgements, and complete calibration notes. Source links identify the Git
+revision. Historical investigation stays in Git.
+
+Requires Python 3.11 or newer and Git. Install this package with pip or uv.
+The gnome's own checks remain responsible for validating its full protocol.
+The renderer additionally refuses inputs that it cannot render faithfully.
+
+Usage
+-----
+
+From a gnome repository with root-level doctrine and policies:
+
+  gnome-site . _site --title pr-gnome \
+    --repository https://github.com/ClankaOperatingSystem/pr-gnome \
+    --revision FULL_GIT_COMMIT
+
+For a gnome with canonical sources inside a skill, add:
+
+  --doctrine skills/repo-gnome-tidy/references/doctrine \
+  --policies skills/repo-gnome-tidy/references/policies
+
+The source repository supplies manifest.md and cases/<policy>/*.md.
+Paths are explicit: copied skill references must not displace canonical sources.
+The output directory must be new or empty. Relative links support a GitHub Pages
+repository subpath. A new build replaces the deployed site as a whole.
+
+The supplied revision must exist locally and match all rendered source files.
+Changed, deleted or untracked source files cannot be presented as that revision.
+Builds do not fetch repositories or execute gnome checks or model judgements.
+The CLI returns 1 for invalid input and writes no pages until source and link
+validation pass. Filesystem errors during writing can leave partial output;
+publish only after a successful exit.
+
+Input contract
+--------------
+
+Manifest headers declare agent_id, summary, subjects and policies. Optional
+checks contain comma-separated triples of check name, policy ID and clause ID.
+Policy headers retain all supplied fields. Required fields are policy_id,
+subject, summary, model_class, evidence, quotable_name, graded and quotes_code,
+with one or more clause references. implemented and ceiling are supported;
+their protocol defaults are judge and fail. The rendered metadata states the
+default ceiling explicitly. Calibration begins after the === calibration line.
+
+Doctrine clauses retain their uppercase identifiers at doctrine/#CLAUSE-ID.
+Policy and check pages retain policies/POLICY-ID/. Cases retain their title,
+expected clauses, grades, explanation and submitted content. Expected grades
+may apply to the whole case or individual clauses. Multiline commit headers
+and repeated commit and file fields are preserved. Case pages do not claim
+that an evaluator has run. Missing optional evidence is shown as not recorded.
+
+Pages use descriptive names for policies and clauses; identifiers remain in
+URLs and anchors. Literal submitted examples retain their source text.
+Policy pages show standards and examples before collapsible technical metadata.
+The catalogue uses stacked entries on narrow screens and a table on wider ones.
+
+Markdown raw HTML is displayed as text. Code examples retain literal characters.
+Broken internal links, duplicate identifiers, unknown clause references,
+unsupported required values and manifest mismatches stop the build.
+
+Checks
+------
+
+  uv run --with pytest --with markdown==3.7 pytest
+  uv build
+
+The tests cover both source layouts, source provenance, output preservation,
+case grading, complete calibration notes, escaping and internal routes.
+No network or evaluator is needed for these tests.
+
+Reader paths
+------------
+
+Add --content site.toml to render the developer, maintainer and product-owner
+entrances, a contrasting example and contribution guidance. The file belongs
+to the gnome repository and is verified against the supplied source revision.
+Use --preview-content /path/to/draft.toml while reviewing an unmerged draft.
+That mode labels the reader guidance as a preview; it still verifies the
+gnome's source files, including referenced instructions and checks.
+
+The TOML file declares schema = 1 and these strings:
+
+  introduction: the gnome's entrance text
+  scope: the work its standards address
+  outside_scope: the limits a reader needs to understand
+
+Its resources table gives HTTPS links named glossary, guide, adoption and
+format. These point to the documents that own the shared explanations.
+Its sources table names readme and skill files relative to the gnome root.
+Its example table names a policy, before and after case stems, a title and an
+explanation. The before case must expect a finding and the after case must
+expect none. Their text and expected judgements come from the original cases.
+
+Each checks table supplies title, purpose, command and source. The source is
+a file in the gnome. An optional policy associates the check with its policy
+page. audience is author for a check of submitted work or contributor for a
+check of a change to the standards; contributor is the default. Commands are
+displayed, never executed by the renderer.
+
+Reader-content references and case selections are validated before any pages
+are written. The reader paths preserve descriptive labels and the existing
+policy routes and clause anchors.
+
+Publication
+-----------
+
+Each gnome consumes a pinned renderer release and owns its GitHub Pages workflow.
+Pull requests build preview artifacts. Default-branch changes deploy the current
+site. Each gnome's existing source checks run before publication. This package
+does not deploy a site or alter a binding. The check workflow runs the tests on Python 3.11 and 3.12, builds the package
+and checks that the installed command starts. Release assets contain a wheel
+and source distribution. Install a release with:
+
+  pip install https://github.com/ClankaOperatingSystem/gnome-site/releases/download/v0.1.0/gnome_site-0.1.0-py3-none-any.whl
+
+Maintenance
+-----------
+
+Report rendering defects with a minimal source example and the renderer version.
+Run the tests and build before opening a pull request. Preserve stable policy
+routes and clause anchors when changing presentation. Keep the source formats
+explicit and fail a build when a required input cannot be rendered faithfully.
+
+For a release, update the package version, run the checks and build, and tag the
+checked commit. Attach the wheel and source distribution to the matching GitHub
+release. Each consuming gnome updates its pinned version in a pull request.
+Review defects, source-format changes and supported Python versions before each
+release. The repository maintainer owns releases and this review.
+
+Licence
+-------
+
+gnome-site is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+It is distributed without any warranty. See COPYING for the full terms.
