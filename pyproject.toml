@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gnome-site"
-version = "0.1.0"
+version = "0.1.1"
 description = "Static reference sites for gnome standards"
 readme = {file = "README", content-type = "text/plain"}
 license = "GPL-3.0-or-later"
