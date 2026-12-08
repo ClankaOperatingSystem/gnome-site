@@ -203,3 +203,16 @@ def test_example_table_uses_highest_grade_and_named_violations(source):
            "expect: CANON-1, CANON-2\ngrade: CANON-1 warn, CANON-2 fail", "expect: ")
     page = site(source).pages()["policies/CN-01/index.html"]
     assert '<td data-label="Status">Pass</td><td data-label="Violations">None</td>' in page
+
+
+def test_a_header_without_defaulted_fields_shows_the_defaults(source):
+    for line in ("model_class: none\n", "quotable_name: document\n", "graded: yes\n", "quotes_code: no\n"):
+        change(source, "policies/CN-01-present.md", line, "")
+    policy = site(source).pages()["policies/CN-01/index.html"]
+    assert "<td>none</td>" in policy
+    assert "<td>document</td>" in policy
+
+
+def test_a_named_field_overrides_its_default(source):
+    change(source, "policies/CN-01-present.md", "quotable_name: document\n", "quotable_name: page\n")
+    assert "<td>page</td>" in site(source).pages()["policies/CN-01/index.html"]

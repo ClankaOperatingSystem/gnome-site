@@ -16,10 +16,38 @@ import markdown
 
 ID = re.compile(r"[A-Z]+-\d+\Z")
 CLAUSE = re.compile(r"^\*\*([A-Z]+-\d+)\. (.+?)\.\*\*", re.MULTILINE)
-REQUIRED_POLICY = {
-    "policy_id", "subject", "summary", "model_class", "evidence",
-    "quotable_name", "graded", "quotes_code",
+REQUIRED_POLICY = {"policy_id", "subject", "summary", "evidence"}
+# The header fields a policy may leave out, and the value each then
+# takes by the subject its evidence names, as bugflow's
+# docs/policy-package.md gives them from bugflow v0.0.39. A checked
+# policy's model_class is none whatever its subject.
+DEFAULTED_FIELDS = ("model_class", "quotable_name", "graded", "quotes_code")
+_PARTS = "title, description, commit messages or file paths"
+HEADER_DEFAULTS = {
+    "pull-request/description": ("medium", "title or description", "yes", "no"),
+    "pull-request/scope": ("medium", _PARTS, "yes", "no"),
+    "pull-request/commits": ("large", "commit summaries", "yes", "no"),
+    "pull-request/patches": (
+        "medium", "title, description, commit messages, file paths or patches", "yes", "yes",
+    ),
+    "document/file": ("medium", "document", "yes", "no"),
+    "document/glossary": ("large", "document", "yes", "no"),
+    "scope/canon": ("large", "document", "yes", "no"),
 }
+
+
+def fill_defaults(doc: "Document") -> None:
+    """Give the policy each header field it leaves out, with the value
+    the server gives it, so the site shows the values in force."""
+    evidence = doc.one("evidence")
+    subject = evidence if "/" in evidence else f"pull-request/{evidence}"
+    if subject not in HEADER_DEFAULTS:
+        raise InputError(f"{doc.path}: unsupported evidence: {evidence}")
+    values = dict(zip(DEFAULTED_FIELDS, HEADER_DEFAULTS[subject]))
+    if doc.one("implemented", "judge") == "check":
+        values["model_class"] = "none"
+    for name, value in values.items():
+        doc.fields.setdefault(name, [value])
 
 
 class InputError(ValueError):
@@ -172,10 +200,11 @@ class Site:
         for path in sorted(within(self.source, policies).glob("*.md")):
             within(self.source, str(path.relative_to(self.source)))
             doc = read_document(path, REQUIRED_POLICY, ("clause",))
+            fill_defaults(doc)
             key = identifier(doc.one("policy_id"))
             if key in self.policies:
                 raise InputError(f"Duplicate policy: {key}")
-            for name in REQUIRED_POLICY:
+            for name in (*REQUIRED_POLICY, *DEFAULTED_FIELDS):
                 if not doc.one(name):
                     raise InputError(f"{key}: empty {name}")
             for name, choices in {
